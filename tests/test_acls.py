@@ -1176,6 +1176,14 @@ class TestModification:
         ps.clear()
         assert not getter()
 
+    @pytest.mark.parametrize("attr", ["read", "write", "execute"])
+    def test_permset_delete_attr(self, attr):
+        e = next(iter(posix1e.ACL(text=BASIC_ACL_TEXT)))
+        p = e.permset
+        with pytest.raises(TypeError, match="deletion is not supported"):
+            delattr(p, attr)
+        assert str(p) == "rw-"
+
     def test_permset_invalid_type(self):
         acl = posix1e.ACL()
         e = acl.append()

@@ -604,6 +604,17 @@ class TestAclExtensions:
         with pytest.raises(TypeError):
           acl1 > True # type: ignore
 
+    @require_acl_check
+    def test_rich_compare_fake_class(self):
+        """An object claiming to be an ACL compares as a non-ACL"""
+        class Fake:
+            __slots__ = ()
+            __class__ = property(lambda self: posix1e.ACL) # type: ignore
+        acl = posix1e.ACL(text=BASIC_ACL_TEXT)
+        assert isinstance(Fake(), posix1e.ACL)
+        assert not acl == Fake()
+        assert acl != Fake()
+
     @require_acl_entry
     def test_acl_iterator(self):
         acl = posix1e.ACL(text=BASIC_ACL_TEXT)
@@ -1059,6 +1070,17 @@ class TestModification:
         e2.permset = p1
         assert e2.permset.write
         assert e2.tag_type == ACL_GROUP
+
+    def test_set_permset_fake_class(self):
+        """An object claiming to be a Permset is still rejected"""
+        class Fake:
+            __slots__ = ()
+            __class__ = property(lambda self: posix1e.Permset) # type: ignore
+        acl = posix1e.ACL(text=BASIC_ACL_TEXT)
+        e = next(iter(acl))
+        assert isinstance(Fake(), posix1e.Permset)
+        with pytest.raises(TypeError):
+            e.permset = Fake() # type: ignore
 
     def test_set_permset_wrong_arg(self):
         acl = ACL()

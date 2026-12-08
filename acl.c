@@ -398,7 +398,7 @@ static PyObject* ACL_str(PyObject *obj) {
 
 #ifdef HAVE_LINUX
 static char __to_any_text_doc__[] =
-  "to_any_text([prefix='', separator='n', options=0])\n"
+  "to_any_text([prefix='', separator=b'\\n', options=0])\n"
   "Convert the ACL to a custom text format.\n"
   "\n"
   "This method encapsulates the ``acl_to_any_text()`` function.\n"
@@ -407,7 +407,7 @@ static char __to_any_text_doc__[] =
   "\n"
   ":param string prefix: if given, this string will be pre-pended to\n"
   "   all lines\n"
-  ":param string separator: a single character (defaults to '\\n'); this will"
+  ":param bytes separator: a single byte (defaults to ``b'\\n'``); this will"
     " be used to separate the entries in the ACL\n"
   ":param options: a bitwise combination of:\n\n"
   "    - :py:data:`TEXT_ABBREVIATE`: use 'u' instead of 'user', 'g' \n"
@@ -421,7 +421,7 @@ static char __to_any_text_doc__[] =
   "    - :py:data:`TEXT_SMART_INDENT`: Used in combination with the\n"
   "      _EFFECTIVE options, this will ensure that comments are aligned\n"
   "      to the fourth tab position (assuming one tab equals eight spaces)\n"
-  ":rtype: string\n"
+  ":rtype: bytes\n"
   ;
 
 /* Converts the acl to a custom text format */

@@ -1420,14 +1420,20 @@ static void Permset_dealloc(PyObject* obj) {
 /* Permset string representation */
 static PyObject* Permset_str(PyObject *obj) {
     Permset_Object *self = (Permset_Object*) obj;
+    static const acl_perm_t perms[3] = {ACL_READ, ACL_WRITE, ACL_EXECUTE};
+    static const char letters[3] = {'r', 'w', 'x'};
     char pstr[3];
+    int i, ret;
     acl_permset_t permset;
 
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
-    pstr[0] = get_perm(permset, ACL_READ) ? 'r' : '-';
-    pstr[1] = get_perm(permset, ACL_WRITE) ? 'w' : '-';
-    pstr[2] = get_perm(permset, ACL_EXECUTE) ? 'x' : '-';
+    for(i = 0; i < 3; i++) {
+        /* get_perm() returns -1 on error, which is truthy */
+        if((ret = get_perm(permset, perms[i])) == -1)
+            return PyErr_SetFromErrno(PyExc_IOError);
+        pstr[i] = ret ? letters[i] : '-';
+    }
     return PyUnicode_FromStringAndSize(pstr, 3);
 }
 
@@ -1450,11 +1456,14 @@ static PyObject* Permset_clear(PyObject* obj, PyObject* args) {
 
 static PyObject* Permset_get_right(PyObject *obj, void* arg) {
     Permset_Object *self = (Permset_Object*) obj;
+    int ret;
     acl_permset_t permset;
 
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
-    if(get_perm(permset, *(acl_perm_t*)arg)) {
+    if((ret = get_perm(permset, *(acl_perm_t*)arg)) == -1)
+        return PyErr_SetFromErrno(PyExc_IOError);
+    if(ret) {
         Py_RETURN_TRUE;
     } else {
         Py_RETURN_FALSE;

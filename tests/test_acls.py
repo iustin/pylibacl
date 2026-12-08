@@ -342,6 +342,13 @@ class TestLoad:
         with pytest.raises(IOError):
             posix1e.ACL(filedef="fname"+".no-such-file")
 
+    @pytest.mark.parametrize("bad", [object(), -1, "3"],
+                             ids=["object", "negative", "string"])
+    def test_from_non_fd(self, bad):
+        """The error from the fd conversion itself is kept"""
+        with pytest.raises((TypeError, ValueError)):
+            posix1e.ACL(fd=bad)
+
     def test_from_invalid_fd(self, testdir):
         fd, _ = get_file(testdir)
         os.close(fd)

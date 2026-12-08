@@ -16,6 +16,13 @@ on:
     - cron: "17 03 * * 0"
 
 name: CI
+
+# Nothing in this workflow writes to the repository; don't give the
+# token (and the third-party code that runs with it) more than read
+# access, whatever the repository default is.
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build and test

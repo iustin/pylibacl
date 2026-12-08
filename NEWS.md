@@ -1,5 +1,48 @@
 # News
 
+## Version 0.8.0
+
+*unreleased*
+
+Security and robustness fixes, found by a security review of the C
+code. Upgrading is recommended, especially if you unpickle ACLs or
+pass serialised ACL data from elsewhere to `ACL(data=...)`.
+
+- `ACL(data=...)` and `ACL.__setstate__()` (and thus unpickling) now
+  check that the serialised data is as long as its header claims;
+  before, short data made libacl read past its end, which could
+  silently build an ACL from unrelated memory or crash. Data for more
+  than 8191 entries, the most a Linux ACL can hold, is also refused, as
+  libacl would overflow the C stack sorting them.
+- `Entry` and `Permset` objects whose entry was deleted with
+  `ACL.delete_entry()`, or whose ACL was re-initialised via
+  `__init__()` or `__setstate__()`, now raise `IOError` (`EINVAL`)
+  when used, instead of accessing freed memory. `ACL.append()` with
+  such an entry no longer leaves an empty entry behind in the ACL, and
+  re-initialising an ACL while iterating over it restarts the
+  iteration.
+- `ACL.applyto()` now raises `ValueError` when given a file descriptor
+  or file-like object together with `ACL_TYPE_DEFAULT`. Before, the
+  flag was ignored and the ACL was silently set as the access ACL;
+  default ACLs can only be set via a path.
+- Fixed a memory leak in `delete_default()`, which now also accepts
+  path-like objects.
+- Deleting a `Permset` attribute (e.g. `del permset.read`) now raises
+  `TypeError` instead of crashing the interpreter.
+- Setting a `Permset` attribute to any non-zero integer, however
+  large, now sets the permission; setting `Entry.tag_type` to a value
+  out of range now fails instead of wrapping to another tag.
+- Reading a `Permset` (as a string or via its attributes) now raises
+  `IOError` when libacl reports an error, instead of reporting the
+  permission as granted.
+- `ACL(fd=...)` with something that isn't a file descriptor now
+  raises the original `TypeError` or `ValueError`.
+- Comparing an `ACL`, or assigning a `Permset`, with an object that
+  fakes its class no longer reads that object's memory as an ACL.
+- Fixed the type stub for `applyto` and `to_any_text`.
+- CI runs with a read-only token, and also tests with a debug build
+  of Python and with AddressSanitizer and UndefinedBehaviorSanitizer.
+
 ## Version 0.7.3
 
 *released Sun, 13 Jul 2025*

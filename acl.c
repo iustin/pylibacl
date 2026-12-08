@@ -303,6 +303,9 @@ static int ACL_init(PyObject* obj, PyObject* args, PyObject *keywds) {
         int fdval;
         if ((fdval = PyObject_AsFileDescriptor(fd)) != -1) {
             new = acl_get_fd(fdval);
+        } else {
+            /* PyObject_AsFileDescriptor has set the exception */
+            set_err = 1;
         }
     } else if(thesrc != NULL)
         new = acl_dup(thesrc->acl);

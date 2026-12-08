@@ -64,6 +64,7 @@ static PyObject* ACL_valid(PyObject* obj, PyObject* args);
 #ifdef HAVE_ACL_COPY_EXT
 static PyObject* ACL_get_state(PyObject *obj, PyObject* args);
 static PyObject* ACL_set_state(PyObject *obj, PyObject* args);
+static acl_t checked_copy_int(const void *buf, Py_ssize_t bufsize);
 #endif
 
 #ifdef HAVE_LEVEL2
@@ -322,7 +323,8 @@ static int ACL_init(PyObject* obj, PyObject* args, PyObject *keywds) {
 #endif
 #ifdef HAVE_ACL_COPY_EXT
     else if(buf != NULL) {
-      new = acl_copy_int(buf);
+      new = checked_copy_int(buf, bufsize);
+      set_err = 1;
     }
 #endif
     else
@@ -633,6 +635,90 @@ static PyObject* ACL_valid(PyObject* obj, PyObject* args) {
 }
 
 #ifdef HAVE_ACL_COPY_EXT
+#ifndef HAVE_LINUX
+#error "checked_copy_int() assumes libacl's external format"
+#endif
+/* The most entries a POSIX ACL can have on Linux: the extended
+   attribute holding it is at most 64 KiB (XATTR_SIZE_MAX), with a
+   4-byte header and 8 bytes per entry. */
+#define MAX_ACL_ENTRIES 8191
+
+/* Returns the size of the external representation of an ACL with
+   MAX_ACL_ENTRIES entries, or -1 with errno set on failure. The entry
+   size is libacl's own and platform-specific, so measure it. */
+static Py_ssize_t max_external_size(void) {
+    static Py_ssize_t max_size = 0;
+    acl_t acl;
+    acl_entry_t entry;
+    ssize_t empty, one = -1;
+    int saved_errno;
+
+    if(max_size != 0)
+        return max_size;
+    if((acl = acl_init(1)) == NULL)
+        return -1;  /* LCOV_EXCL_LINE */
+    if((empty = acl_size(acl)) != -1 &&
+       acl_create_entry(&acl, &entry) != -1)
+        one = acl_size(acl);
+    saved_errno = errno;
+    acl_free(acl);
+    if(empty == -1 || one == -1) {
+        errno = saved_errno;  /* LCOV_EXCL_LINE */
+        return -1;            /* LCOV_EXCL_LINE */
+    }
+    max_size = empty + (Py_ssize_t)MAX_ACL_ENTRIES * (one - empty);
+    return max_size;
+}
+
+/* Imports an ACL from its external representation, checking first
+   that the buffer is as long as it claims to be.
+
+   acl_copy_int() takes no length: libacl's external format starts
+   with a size_t holding its total size, and acl_copy_int() trusts it,
+   so a short buffer made it read past the end of the Python object.
+
+   The size is also capped: libacl sorts the entries using a stack
+   array of one pointer per entry (alloca in __acl_reorder_obj_p), so
+   a huge, but well-formed, buffer overflowed the C stack.
+
+   Sets a Python exception and returns NULL on failure. */
+static acl_t checked_copy_int(const void *buf, Py_ssize_t bufsize) {
+    size_t declared;
+    Py_ssize_t max_size;
+    void *copy = NULL;
+    acl_t ret;
+
+    if((max_size = max_external_size()) == -1) {
+        PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return NULL;                        /* LCOV_EXCL_LINE */
+    }
+
+    if(bufsize < (Py_ssize_t)sizeof(declared)) {
+        errno = EINVAL;
+        PyErr_SetFromErrno(PyExc_IOError);
+        return NULL;
+    }
+    memcpy(&declared, buf, sizeof(declared));
+    if(declared != (size_t)bufsize || bufsize > max_size) {
+        errno = EINVAL;
+        PyErr_SetFromErrno(PyExc_IOError);
+        return NULL;
+    }
+    /* acl_copy_int() reads the buffer as structs, so give it an
+       aligned one; a bytes object always is, but other read-only
+       buffers (e.g. a ctypes field) may not be. */
+    if((uintptr_t)buf % sizeof(size_t) != 0) {
+        if((copy = PyMem_Malloc(bufsize)) == NULL)
+            return (acl_t)PyErr_NoMemory();  /* LCOV_EXCL_LINE */
+        memcpy(copy, buf, bufsize);
+        buf = copy;
+    }
+    if((ret = acl_copy_int(buf)) == NULL)
+        PyErr_SetFromErrno(PyExc_IOError);
+    PyMem_Free(copy);
+    return ret;
+}
+
 static PyObject* ACL_get_state(PyObject *obj, PyObject* args) {
     ACL_Object *self = (ACL_Object*) obj;
     PyObject *ret;
@@ -668,8 +754,8 @@ static PyObject* ACL_set_state(PyObject *obj, PyObject* args) {
         return NULL;
 
     /* Try to import the external representation */
-    if((ptr = acl_copy_int(buf)) == NULL)
-        return PyErr_SetFromErrno(PyExc_IOError);
+    if((ptr = checked_copy_int(buf, bufsize)) == NULL)
+        return NULL;
 
     if(self->acl != NULL) {
 #ifdef HAVE_LEVEL2

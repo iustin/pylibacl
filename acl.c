@@ -1458,6 +1458,7 @@ static int Permset_set_right(PyObject* obj, PyObject* value, void* arg) {
     int nerr;
     acl_permset_t permset;
 
+    ENTRY_SET_CHECK(self, "permission", value);
     if(get_permset_handle(self, &permset) == -1)
         return -1;
     if(!PyLong_Check(value)) {

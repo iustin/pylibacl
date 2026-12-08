@@ -33,6 +33,7 @@ import pytest  # type: ignore
 import contextlib
 import pathlib
 import io
+import struct
 
 import posix1e
 from posix1e import *
@@ -41,6 +42,17 @@ TEST_DIR = os.environ.get("TEST_DIR", ".")
 
 BASIC_ACL_TEXT = "u::rw,g::r,o::-"
 TEXT_0755 = "u::rwx,g::rx,o::rx"
+
+# libacl's serialised format: a size_t header holding the total size,
+# then fixed-size entries; both sizes depend on the platform.
+STATE_HDR_SIZE = struct.calcsize("N")
+
+def state_entry_size():
+    state = posix1e.ACL(text=BASIC_ACL_TEXT).__getstate__()
+    return (len(state) - STATE_HDR_SIZE) // 3
+
+def state_header(size):
+    return size.to_bytes(STATE_HDR_SIZE, sys.byteorder)
 
 # Permset permission information
 PERMSETS = [
@@ -614,18 +626,9 @@ class TestAclExtensions:
     def get_nulled_state(src=None):
         """Generate a mostly-valid external serialization
 
-        Passing arbitrary state into acl_copy_int() is dangerous. That
-        C function gets a void * buffer, and then casts that to an ACL
-        structure, irrespective of buffer length; this can lead to
-        segfaults (via unallocated memory indexing). Depending on the
-        exact buffer, the same code might segfault on all
-        architectures, some architectures, all C compiler versions, or
-        some C compilers, or any combination of the above :(
-
-        To mitigate this, pass a much larger buffer size as returned
-        from the state, just nulled out - in the Linux version of the
-        library, the first byte is the structure size and is tested
-        for correct size, and a null byte will cause failure.
+        The buffer is much larger than a real state, and nulled out;
+        in the Linux version of the library, the first bytes are the
+        structure size, so a zero size causes a failure.
 
         """
         if src is None:
@@ -673,6 +676,71 @@ class TestAclExtensions:
     def test_acl_init_copy_int_invalid(self):
         with pytest.raises(IOError):
             posix1e.ACL(data=self.get_nulled_state())
+
+    @staticmethod
+    def bad_states():
+        """Serialisations whose length doesn't match their header"""
+        state = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-").__getstate__()
+        # The header claims a far larger size than given.
+        huge = state_header(len(state) * 1000)
+        return [
+            b"",
+            state[:STATE_HDR_SIZE - 1],  # shorter than the header itself
+            state[:STATE_HDR_SIZE],      # header only
+            state[:len(state)//2],  # truncated entries
+            state[:-1],
+            state + b"\x00",        # trailing data
+            huge + state[STATE_HDR_SIZE:],
+        ]
+
+    @require_copy_ext
+    def test_acl_init_copy_int_bad_length(self):
+        for blob in self.bad_states():
+            with pytest.raises(IOError) as exc:
+                posix1e.ACL(data=blob)
+            assert exc.value.errno == errno.EINVAL
+
+    @staticmethod
+    def state_with_entries(n):
+        """A well-formed serialisation with n (duplicate) entries"""
+        state = posix1e.ACL(text=BASIC_ACL_TEXT).__getstate__()
+        entry_size = state_entry_size()
+        entry = state[STATE_HDR_SIZE:STATE_HDR_SIZE + entry_size]
+        return state_header(STATE_HDR_SIZE + n * entry_size) + entry * n
+
+    @require_copy_ext
+    def test_acl_copy_int_max_entries(self):
+        """Huge states are refused; libacl sorts entries on the stack"""
+        acl = posix1e.ACL(data=self.state_with_entries(8191))
+        assert len(list(acl)) == 8191
+        for n in (8192, 1200000):
+            with pytest.raises(IOError) as exc:
+                posix1e.ACL(data=self.state_with_entries(n))
+            assert exc.value.errno == errno.EINVAL
+
+    @require_copy_ext
+    @NOT_PYPY
+    def test_acl_copy_int_unaligned(self):
+        import ctypes
+        a = posix1e.ACL(text=BASIC_ACL_TEXT)
+        state = a.__getstate__()
+        raw = ctypes.create_string_buffer(len(state) + 1)
+        buf = (ctypes.c_char * len(state)).from_buffer(raw, 1)
+        ctypes.memmove(buf, state, len(state))
+        assert ctypes.addressof(buf) % STATE_HDR_SIZE != 0
+        assert posix1e.ACL(data=buf) == a
+        b = posix1e.ACL()
+        b.__setstate__(buf) # type: ignore
+        assert b == a
+
+    @require_copy_ext
+    def test_acl_setstate_bad_length(self):
+        a = posix1e.ACL(text=BASIC_ACL_TEXT)
+        for blob in self.bad_states():
+            with pytest.raises(IOError) as exc:
+                a.__setstate__(blob)
+            assert exc.value.errno == errno.EINVAL
+        assert str(a) == str(posix1e.ACL(text=BASIC_ACL_TEXT))
 
 
 class TestWrite:

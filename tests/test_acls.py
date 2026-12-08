@@ -814,6 +814,29 @@ class TestWrite:
         with pytest.raises(TypeError):
           posix1e.delete_default(object()) # type: ignore
 
+    @pytest.mark.parametrize("as_object", [False, True],
+                             ids=["fd", "file-object"])
+    def test_applyto_fd_default_rejected(self, testdir, as_object):
+        """A descriptor can't take a default ACL; don't set the access one"""
+        acl = posix1e.ACL(text="u::rwx,u:1000:rwx,g::rx,m::rwx,o::-")
+        with get_dir(testdir) as dname:
+            before = str(posix1e.ACL(file=dname))
+            fd = os.open(dname, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                class FileLike:
+                    def fileno(self):
+                        return fd
+                target = FileLike() if as_object else fd
+                with pytest.raises(ValueError, match="ACL_TYPE_ACCESS"):
+                    acl.applyto(target, posix1e.ACL_TYPE_DEFAULT)
+                assert str(posix1e.ACL(file=dname)) == before
+                # Explicitly asking for the access ACL works.
+                acl.applyto(target, posix1e.ACL_TYPE_ACCESS)
+            finally:
+                os.close(fd)
+            assert before != str(posix1e.ACL(file=dname))
+            assert str(posix1e.ACL(filedef=dname)) == ""
+
     def test_reapply(self, testdir):
         """Test re-applying an ACL"""
         fd, fname = get_file(testdir)

@@ -554,7 +554,11 @@ static char __applyto_doc__[] =
     ":param item: either a filename or a file-like object or an integer;\n"
     "    this represents the filesystem object on which to act\n"
     ":param flag: optional flag representing the type of ACL to set, either\n"
-    "    :py:data:`ACL_TYPE_ACCESS` (default) or :py:data:`ACL_TYPE_DEFAULT`\n"
+    "    :py:data:`ACL_TYPE_ACCESS` (default) or :py:data:`ACL_TYPE_DEFAULT`;\n"
+    "    a file descriptor or file-like object only supports the former,\n"
+    "    so the default ACL can only be set via a path\n"
+    ":raises ValueError: if a file descriptor or file-like object is given\n"
+    "    with a flag other than :py:data:`ACL_TYPE_ACCESS`\n"
     ;
 
 /* Applies the ACL to a file */
@@ -568,7 +572,13 @@ static PyObject* ACL_applyto(PyObject* obj, PyObject* args) {
     if (!PyArg_ParseTuple(args, "O|I", &target, &type))
         return NULL;
     if ((fd = PyObject_AsFileDescriptor(target)) != -1) {
-        if((nret = acl_set_fd(fd, self->acl)) == -1) {
+        /* acl_set_fd() always sets the access ACL; don't silently
+           apply an ACL meant as the default one in its place. */
+        if (type != ACL_TYPE_ACCESS) {
+            PyErr_SetString(PyExc_ValueError, "only ACL_TYPE_ACCESS can be"
+                            " applied to a file descriptor");
+            nret = -1;
+        } else if((nret = acl_set_fd(fd, self->acl)) == -1) {
           PyErr_SetFromErrno(PyExc_IOError);
         }
     } else {

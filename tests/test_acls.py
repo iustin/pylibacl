@@ -1186,6 +1186,19 @@ class TestModification:
         p.read = False
         assert not p.read
 
+    @require_copy_ext
+    def test_permset_getters_report_errors(self):
+        """A libacl error isn't reported as a granted permission"""
+        # One entry whose permset magic is zero, which libacl refuses.
+        entry_size = state_entry_size()
+        blob = state_header(STATE_HDR_SIZE + entry_size) + b"\x00" * entry_size
+        p = next(iter(posix1e.ACL(data=blob))).permset
+        for fn in (lambda: str(p), lambda: p.read, lambda: p.write,
+                   lambda: p.execute, lambda: p.test(posix1e.ACL_READ)):
+            with pytest.raises(IOError) as exc:
+                fn()
+            assert exc.value.errno == errno.EINVAL
+
     @pytest.mark.parametrize("attr", ["read", "write", "execute"])
     def test_permset_delete_attr(self, attr):
         e = next(iter(posix1e.ACL(text=BASIC_ACL_TEXT)))

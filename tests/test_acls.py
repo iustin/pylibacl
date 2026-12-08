@@ -84,6 +84,50 @@ def assert_acl_eq(a, b):
         assert a == b
     assert str(a) == str(b)
 
+def assert_stale(fn):
+    with pytest.raises(IOError, match="no longer valid") as exc:
+        fn()
+    assert exc.value.errno == errno.EINVAL
+
+def assert_stale_entry(e):
+    """Checks that every use of a stale Entry fails cleanly"""
+    assert_stale(lambda: e.tag_type)
+    assert_stale(lambda: e.qualifier)
+    assert_stale(lambda: str(e))
+    assert_stale(lambda: e.permset)
+    def set_tag():
+        e.tag_type = posix1e.ACL_OTHER
+    assert_stale(set_tag)
+    def set_qualifier():
+        e.qualifier = 1
+    assert_stale(set_qualifier)
+    other = posix1e.ACL(text=BASIC_ACL_TEXT)
+    good = next(iter(other))
+    assert_stale(lambda: e.copy(good))
+    assert_stale(lambda: good.copy(e))
+    assert_stale(lambda: other.append(e))
+    def set_permset():
+        e.permset = good.permset
+    assert_stale(set_permset)
+    # The parent link doesn't need the libacl entry.
+    assert e.parent is not None
+
+def assert_stale_permset(p):
+    """Checks that every use of a stale Permset fails cleanly"""
+    assert_stale(lambda: str(p))
+    assert_stale(lambda: p.read)
+    def set_read():
+        p.read = True
+    assert_stale(set_read)
+    assert_stale(p.clear)
+    assert_stale(lambda: p.add(posix1e.ACL_READ))
+    assert_stale(lambda: p.delete(posix1e.ACL_READ))
+    assert_stale(lambda: p.test(posix1e.ACL_READ))
+    good = next(iter(posix1e.ACL(text=BASIC_ACL_TEXT)))
+    def assign():
+        good.permset = p
+    assert_stale(assign)
+
 @pytest.fixture
 def testdir():
     """per-test temp dir based in TEST_DIR"""
@@ -178,6 +222,10 @@ require_acl_entry = pytest.mark.skipif("not HAS_ACL_ENTRY")
 require_extended_check = pytest.mark.skipif("not HAS_EXTENDED_CHECK")
 require_equiv_mode = pytest.mark.skipif("not HAS_EQUIV_MODE")
 require_copy_ext = pytest.mark.skipif("not HAS_COPY_EXT")
+# Linux's libacl keeps the other entries in place when one is deleted;
+# FreeBSD shifts them, so all Entry objects become invalid there.
+require_stable_entries = pytest.mark.skipif(
+    "not sys.platform.startswith('linux')")
 
 # Note: ACLs are valid only for files/directories, not symbolic links
 # themselves, so we only create valid symlinks.
@@ -351,7 +399,6 @@ class TestLoad:
             a.__init__(text='foobar')
         assert_acl_eq(a, b)
 
-    @pytest.mark.xfail(reason="Unreliable test, re-init doesn't always invalidate children")
     def test_double_init_breaks_children(self):
         acl = posix1e.ACL()
         e = acl.append()
@@ -359,6 +406,46 @@ class TestLoad:
         acl.__init__() # type: ignore
         with pytest.raises(EnvironmentError):
             e.permset.write = False
+
+    @require_acl_entry
+    def test_reinit_invalidates_entries_and_permsets(self):
+        acl = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        entries = list(acl)
+        permsets = [e.permset for e in entries]
+        acl.__init__(text=BASIC_ACL_TEXT) # type: ignore
+        for e in entries:
+            assert_stale_entry(e)
+        for p in permsets:
+            assert_stale_permset(p)
+        # New entries work normally.
+        assert [str(e.permset) for e in acl] == ["rw-", "r--", "---"]
+
+    @require_acl_entry
+    @require_copy_ext
+    def test_setstate_invalidates_entries(self):
+        acl = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        entries = list(acl)
+        acl.__setstate__(posix1e.ACL(text=BASIC_ACL_TEXT).__getstate__())
+        for e in entries:
+            assert_stale_entry(e)
+
+    @require_acl_entry
+    def test_reinit_restarts_iteration(self):
+        acl = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        it = iter(acl)
+        next(it)
+        next(it)
+        acl.__init__(text=BASIC_ACL_TEXT) # type: ignore
+        assert [e.tag_type for e in it] == [
+            posix1e.ACL_USER_OBJ, posix1e.ACL_GROUP_OBJ, posix1e.ACL_OTHER]
+
+    @require_acl_entry
+    def test_failed_reinit_keeps_entries(self):
+        acl = posix1e.ACL(text=BASIC_ACL_TEXT)
+        e = next(iter(acl))
+        with pytest.raises(IOError):
+            acl.__init__(text="foobar") # type: ignore
+        assert e.tag_type == posix1e.ACL_USER_OBJ
 
 
 class TestAclExtensions:
@@ -645,7 +732,15 @@ class TestModification:
         with pytest.raises(TypeError):
           acl.append(object()) # type: ignore
 
-    @pytest.mark.xfail(reason="Behaviour not conform to specification")
+    def test_append_stale_source_keeps_acl(self):
+        src = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        e = [x for x in src if x.tag_type == posix1e.ACL_USER][0]
+        src.delete_entry(e)
+        dst = posix1e.ACL(text=BASIC_ACL_TEXT)
+        assert_stale(lambda: dst.append(e))
+        assert dst.valid()
+        assert str(dst) == str(posix1e.ACL(text=BASIC_ACL_TEXT))
+
     def test_append_invalid_source(self):
         a = posix1e.ACL()
         b = posix1e.ACL()
@@ -707,6 +802,39 @@ class TestModification:
         ignore_ioerror(errno.EINVAL, acl.calc_mask)
         with pytest.raises(EnvironmentError):
           acl.delete_entry(e)
+
+    def test_deleted_entry_is_stale(self):
+        acl = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        e = [x for x in acl if x.tag_type == posix1e.ACL_USER][0]
+        p = e.permset
+        acl.delete_entry(e)
+        assert_stale_entry(e)
+        assert_stale_permset(p)
+        assert_stale(lambda: acl.delete_entry(e))
+
+    @require_stable_entries
+    def test_delete_invalidates_all_wrappers(self):
+        """Two Entry objects for the same entry both go stale"""
+        acl = posix1e.ACL(text="u::rw,u:1000:r,g::r,m::r,o::-")
+        first = list(acl)
+        second = list(acl)
+        acl.delete_entry(first[1])
+        assert_stale_entry(second[1])
+        # The other entries are untouched.
+        for e in first[:1] + first[2:] + second[:1] + second[2:]:
+            assert e.tag_type in ALL_TAG_VALUES
+
+    @require_stable_entries
+    def test_delete_while_holding_entries(self):
+        """Deleting some entries keeps the remaining ones usable"""
+        acl = posix1e.ACL(text="u::rw,u:1000:r,u:1001:r,g::r,m::r,o::-")
+        for e in list(acl):
+            if e.tag_type == posix1e.ACL_USER:
+                acl.delete_entry(e)
+        assert acl.valid()
+        assert [e.tag_type for e in acl] == [
+            posix1e.ACL_USER_OBJ, posix1e.ACL_GROUP_OBJ,
+            posix1e.ACL_MASK, posix1e.ACL_OTHER]
 
     def test_delete_unowned(self):
         """Test delete Entry from the ACL"""

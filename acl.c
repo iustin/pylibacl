@@ -1135,6 +1135,7 @@ static PyObject* Entry_str(PyObject *obj) {
 static int Entry_set_tag_type(PyObject* obj, PyObject* value, void* arg) {
     Entry_Object *self = (Entry_Object*) obj;
     acl_entry_t handle;
+    long tag;
 
     ENTRY_SET_CHECK(self, "tag type", value);
     if((handle = get_entry_handle(self)) == NULL)
@@ -1145,7 +1146,15 @@ static int Entry_set_tag_type(PyObject* obj, PyObject* value, void* arg) {
                         "tag type must be integer");
         return -1;
     }
-    if(acl_set_tag_type(handle, (acl_tag_t)PyLong_AsLong(value)) == -1) {
+    if((tag = PyLong_AsLong(value)) == -1 && PyErr_Occurred())
+        return -1;
+    /* Don't let a value outside acl_tag_t wrap around to a valid tag */
+    if((long)(acl_tag_t)tag != tag) {
+        errno = EINVAL;
+        PyErr_SetFromErrno(PyExc_IOError);
+        return -1;
+    }
+    if(acl_set_tag_type(handle, (acl_tag_t)tag) == -1) {
         PyErr_SetFromErrno(PyExc_IOError);
         return -1;
     }
@@ -1466,7 +1475,9 @@ static int Permset_set_right(PyObject* obj, PyObject* value, void* arg) {
                         " is expected");
         return -1;
     }
-    on = PyLong_AsLong(value);
+    /* Any int works as a boolean, without overflow or truncation */
+    if((on = PyObject_IsTrue(value)) == -1)
+        return -1;  /* LCOV_EXCL_LINE */
     if(on)
         nerr = acl_add_perm(permset, *(acl_perm_t*)arg);
     else

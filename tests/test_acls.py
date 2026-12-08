@@ -1176,6 +1176,16 @@ class TestModification:
         ps.clear()
         assert not getter()
 
+    @pytest.mark.parametrize("value", [1 << 32, 1 << 64, 1 << 100, -1])
+    def test_permset_set_big_int(self, value):
+        """Any non-zero int sets the permission, without overflow"""
+        e = next(iter(posix1e.ACL(text="u::-,g::-,o::-")))
+        p = e.permset
+        p.read = value # type: ignore
+        assert p.read
+        p.read = False
+        assert not p.read
+
     @pytest.mark.parametrize("attr", ["read", "write", "execute"])
     def test_permset_delete_attr(self, attr):
         e = next(iter(posix1e.ACL(text=BASIC_ACL_TEXT)))
@@ -1281,6 +1291,19 @@ class TestModification:
         e.tag_type = dst_tag
         assert e.tag_type == dst_tag
         assert str(e)
+
+    @pytest.mark.parametrize("value", [
+        1 << 100,
+        (1 << 32) | posix1e.ACL_OTHER,
+        -(1 << 32) | posix1e.ACL_OTHER,
+    ], ids=["huge", "wraps-to-other", "negative-wraps"])
+    def test_tag_out_of_range(self, value):
+        """Out-of-range tags fail, rather than wrap to a valid one"""
+        acl = posix1e.ACL(text=BASIC_ACL_TEXT)
+        e = next(iter(acl))
+        with pytest.raises((IOError, OverflowError)):
+            e.tag_type = value
+        assert e.tag_type == posix1e.ACL_USER_OBJ
 
     def test_invalid_tags(self):
         """Tests tag type incorrect set/get"""

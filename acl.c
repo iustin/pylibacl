@@ -493,7 +493,7 @@ static PyObject* ACL_richcompare(PyObject* o1, PyObject* o2, int op) {
     int n;
     PyObject *ret;
 
-    if(!PyObject_IsInstance(o2, (PyObject*)&ACL_Type)) {
+    if(!PyObject_TypeCheck(o2, &ACL_Type)) {
         if(op == Py_EQ)
             Py_RETURN_FALSE;
         if(op == Py_NE)
@@ -1303,7 +1303,7 @@ static int Entry_set_permset(PyObject* obj, PyObject* value, void* arg) {
 
     ENTRY_SET_CHECK(self, "permset", value);
 
-    if(!PyObject_IsInstance(value, (PyObject*)&Permset_Type)) {
+    if(!PyObject_TypeCheck(value, &Permset_Type)) {
         PyErr_SetString(PyExc_TypeError, "argument 1 must be posix1e.Permset");
         return -1;
     }

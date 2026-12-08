@@ -1836,22 +1836,29 @@ static char __deletedef_doc__[] =
     "a directory (the ACL which will be ANDed with the mode\n"
     "parameter to the open, creat functions).\n"
     "\n"
-    ":param string path: the directory whose default ACL should be deleted\n"
+    ":param string/bytes/path-like path: the directory whose default ACL\n"
+    "    should be deleted\n"
     ;
 
 /* Deletes the default ACL from a directory */
 static PyObject* aclmodule_delete_default(PyObject* obj, PyObject* args) {
+    PyObject *path;
     char *filename;
+    PyObject *ret = NULL;
 
     /* Parse the arguments */
-    if (!PyArg_ParseTuple(args, "et", NULL, &filename))
+    if (!PyArg_ParseTuple(args, "O&", PyUnicode_FSConverter, &path))
         return NULL;
+    filename = PyBytes_AS_STRING(path);
 
     if(acl_delete_def_file(filename) == -1) {
-        return PyErr_SetFromErrnoWithFilename(PyExc_IOError, filename);
+        PyErr_SetFromErrnoWithFilename(PyExc_IOError, filename);
+    } else {
+        ret = Py_None;
+        Py_INCREF(ret);
     }
-
-    Py_RETURN_NONE;
+    Py_DECREF(path);
+    return ret;
 }
 
 #ifdef HAVE_LINUX

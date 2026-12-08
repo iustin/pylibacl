@@ -757,6 +757,40 @@ class TestWrite:
             with pytest.raises(IOError, match="no-such-file"):
                 posix1e.delete_default(fname+".no-such-file")
 
+    @pytest.mark.parametrize("conv", [
+        pytest.param(str, id="str"),
+        pytest.param(os.fsencode, id="bytes"),
+        pytest.param(pathlib.Path, id="path", marks=[NOT_PYPY]),
+    ])
+    def test_delete_default_path_types(self, testdir, conv):
+        with get_dir(testdir) as dname:
+            posix1e.ACL(text="u::rwx,g::rx,o::-").applyto(
+                dname, posix1e.ACL_TYPE_DEFAULT)
+            posix1e.delete_default(conv(dname))
+            assert str(posix1e.ACL(filedef=dname)) == ""
+
+    @NOT_PYPY
+    def test_delete_default_no_leak(self, testdir):
+        """The path buffer is freed, on success and on failure"""
+        import tracemalloc
+        with get_dir(testdir) as dname:
+            missing = dname + "/" + "x" * 1000
+            def run():
+                for _ in range(1000):
+                    posix1e.delete_default(dname)
+                    with pytest.raises(IOError):
+                        posix1e.delete_default(missing)
+            run()  # warm up caches
+            tracemalloc.start()
+            try:
+                before = tracemalloc.get_traced_memory()[0]
+                run()
+                grown = tracemalloc.get_traced_memory()[0] - before
+            finally:
+                tracemalloc.stop()
+            # The leak was over 1000 bytes per call.
+            assert grown < 100000
+
     @NOT_PYPY
     def test_delete_default_wrong_arg(self):
         with pytest.raises(TypeError):

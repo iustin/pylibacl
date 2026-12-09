@@ -77,7 +77,7 @@ ALL_TAG_DESCS = [i[1] for i in ALL_TAGS]
 
 # Fixtures and helpers
 
-def ignore_ioerror(errnum, fn, *args, **kwargs):
+def ignore_oserror(errnum, fn, *args, **kwargs):
     """Call a function while ignoring some OSErrors.
 
     This is needed as some OSes (e.g. FreeBSD) return failure (EINVAL)
@@ -385,7 +385,7 @@ class TestLoad:
 
     def test_invalid_value_creation(self):
         """Test that creating an ACL from wrong specification fails"""
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
           posix1e.ACL(text="foobar")
         with pytest.raises(TypeError):
           posix1e.ACL(foo="bar")
@@ -421,7 +421,7 @@ class TestLoad:
         e = acl.append()
         e.permset.write = True
         acl.__init__() # type: ignore
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
             e.permset.write = False
 
     @require_acl_entry
@@ -576,7 +576,7 @@ class TestAclExtensions:
     def test_equiv_mode_invalid(self):
         """Test equiv_mode on invalid ACLs"""
         a = posix1e.ACL()
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
             a.equiv_mode()
 
     @require_acl_check
@@ -861,10 +861,10 @@ class TestModification:
         acl = posix1e.ACL()
         e = acl.append()
         e.tag_type = posix1e.ACL_OTHER
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
         str_format = str(e)
         e2 = acl.append(e)
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
         assert not acl.valid()
 
     def test_wrong_append(self):
@@ -887,15 +887,15 @@ class TestModification:
         b = posix1e.ACL()
         f = b.append()
         b.delete_entry(f)
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
             f.permset.write = True
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
             e = a.append(f)
 
     def test_entry_creation(self):
         acl = posix1e.ACL()
         e = posix1e.Entry(acl)
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
         str_format = str(e)
 
     def test_entry_failed_creation(self):
@@ -925,9 +925,9 @@ class TestModification:
         acl = posix1e.ACL()
         e = acl.append()
         e.tag_type = posix1e.ACL_OTHER
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
         acl.delete_entry(e)
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
 
     def test_double_delete(self):
         """Test delete Entry from the ACL"""
@@ -938,10 +938,10 @@ class TestModification:
         acl = posix1e.ACL()
         e = acl.append()
         e.tag_type = posix1e.ACL_OTHER
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
         acl.delete_entry(e)
-        ignore_ioerror(errno.EINVAL, acl.calc_mask)
-        with pytest.raises(EnvironmentError):
+        ignore_oserror(errno.EINVAL, acl.calc_mask)
+        with pytest.raises(OSError):
           acl.delete_entry(e)
 
     def test_deleted_entry_is_stale(self):
@@ -994,8 +994,8 @@ class TestModification:
         acl2 = posix1e.ACL()
         e = acl1.append()
         e.tag_type = posix1e.ACL_OTHER
-        ignore_ioerror(errno.EINVAL, acl1.calc_mask)
-        with pytest.raises(EnvironmentError):
+        ignore_oserror(errno.EINVAL, acl1.calc_mask)
+        with pytest.raises(OSError):
           acl2.delete_entry(e)
 
     def test_delete_invalid_object(self):
@@ -1049,13 +1049,13 @@ class TestModification:
             e2.tag_type = tag_type
             e2.qualifier = 0
             e2.permset.clear()
-            ignore_ioerror(errno.EINVAL, acl.calc_mask)
+            ignore_oserror(errno.EINVAL, acl.calc_mask)
             assert not acl.valid(), ("ACL should not validate when"
                                      " containing two duplicate entries")
             acl.delete_entry(e1)
             # FreeBSD trips over itself here and can't delete the
             # entry, even though it still exists.
-            ignore_ioerror(errno.EINVAL, acl.delete_entry, e2)
+            ignore_oserror(errno.EINVAL, acl.delete_entry, e2)
 
     def test_copy(self):
         acl = ACL()
@@ -1362,7 +1362,7 @@ class TestModification:
         e = acl.append()
         e.tag_type = posix1e.ACL_USER_OBJ
         tag = max(ALL_TAG_VALUES) + 1
-        with pytest.raises(EnvironmentError):
+        with pytest.raises(OSError):
           e.tag_type = tag
         # Check tag is still valid.
         assert e.tag_type == posix1e.ACL_USER_OBJ

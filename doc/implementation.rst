@@ -25,14 +25,14 @@ These are grouped into three groups, based on their portability:
      acl_set_tag_type(3), acl_size(3)
 
 - third group, containing extra functions implemented by each OS. These
-  are non-portable version. Both Linux and FreeBSD implement some extra
-  functions.
+  are non-portable extensions. Both Linux and FreeBSD implement some
+  extra functions.
 
 Thus we have the level of compliance. Depending on whether the system
-library support the second group, you get some extra methods for the ACL
-object.
+library supports the second group, you get some extra methods for the
+ACL object.
 
-The implementation of the second group of function can be tested by
+The implementation of the second group of functions can be tested by
 checking the module-level constant HAS_ACL_ENTRY. The extra
 functionality available on Linux can be tested by additional HAS_*
 constants.
@@ -63,7 +63,7 @@ It needs kernel 2.4 or higher and the libacl library installed (with
 development headers, if installing from rpm). This library is available
 on all modern distributions.
 
-The level of compliance is level 2 (see IMPLEMENTATION), plus some extra
+The level of compliance is level 2 (see above), plus some extra
 functions; and as my development is done on Linux, I try to implement
 these extensions when it makes sense.
 

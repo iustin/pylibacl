@@ -980,18 +980,6 @@ class TestModification:
         with pytest.raises(ValueError, match="un-owned entry"):
             b.delete_entry(e)
 
-    # This currently fails as this deletion seems to be accepted :/
-    @pytest.mark.xfail(reason="Entry deletion is unreliable")
-    def testDeleteInvalidEntry(self):
-        """Test delete foreign Entry from the ACL"""
-        acl1 = posix1e.ACL()
-        acl2 = posix1e.ACL()
-        e = acl1.append()
-        e.tag_type = posix1e.ACL_OTHER
-        ignore_oserror(errno.EINVAL, acl1.calc_mask)
-        with pytest.raises(OSError):
-          acl2.delete_entry(e)
-
     def test_delete_invalid_object(self):
         """Test delete a non-Entry from the ACL"""
         acl = posix1e.ACL()

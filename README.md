@@ -1,6 +1,6 @@
 # pylibacl
 
-This is a Python 3.9+ extension module allows you to manipulate the
+This is a Python 3.9+ extension module that allows you to manipulate the
 POSIX.1e Access Control Lists present in some OS/file-systems
 combinations. Note this module provides a Python interface to the
 `libacl` library, and thus it does not have the features of the
@@ -39,8 +39,8 @@ ACLs, a different model from POSIX.1e.
       systems you use must have ACLs enabled (the default for most
       current file systems).
   - FreeBSD 7.0 or newer.
-- The sphinx python module, for your python version, if building the
-  documentation.
+- The `sphinx` and `myst-parser` Python modules, for your Python
+  version, if building the documentation.
 
 ## FreeBSD
 
@@ -50,7 +50,7 @@ system in question (after mounting it read-only). Then install the
 build dependencies for your Python version, e.g. for the default
 Python 3.12:
 
-- `pkg install py312-setuptools py312-sphinx`
+- `pkg install py312-setuptools py312-sphinx py312-myst-parser`
 
 ## Differences from setfacl
 

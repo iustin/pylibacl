@@ -18,16 +18,8 @@ support me on [ko-fi](https://ko-fi.com/iustin).
 
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/iustin/pylibacl/ci.yml?branch=main)](https://github.com/iustin/pylibacl/actions/workflows/ci.yml)
 [![Codecov](https://img.shields.io/codecov/c/github/iustin/pylibacl)](https://codecov.io/gh/iustin/pylibacl)
-[![Read the Docs](https://img.shields.io/readthedocs/pylibacl)](http://pylibacl.readthedocs.io/en/latest/?badge=latest)
-[![GitHub issues](https://img.shields.io/github/issues/iustin/pylibacl)](https://github.com/iustin/pylibacl/issues)
-![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/iustin/pylibacl)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/iustin/pylibacl)](https://github.com/iustin/pylibacl/releases)
+[![Read the Docs](https://img.shields.io/readthedocs/pylibacl)](https://pylibacl.readthedocs.io/en/latest/?badge=latest)
 [![PyPI](https://img.shields.io/pypi/v/pylibacl)](https://pypi.org/project/pylibacl/)
-![Debian package](https://img.shields.io/debian/v/python-pylibacl)
-![Ubuntu package](https://img.shields.io/ubuntu/v/python-pylibacl)
-![GitHub Release Date](https://img.shields.io/github/release-date/iustin/pylibacl)
-![GitHub commits since latest release](https://img.shields.io/github/commits-since/iustin/pylibacl/latest)
-![GitHub last commit](https://img.shields.io/github/last-commit/iustin/pylibacl)
 
 ## Requirements
 

@@ -52,13 +52,11 @@ Solaris does, but I can't test it.
 
 Note that on FreeBSD, ACLs are not enabled by default (at least on UFS
 file systems). To enable them, run `tunefs -a enabled` on the file
-system in question (after mounting it read-only). Then install:
+system in question (after mounting it read-only). Then install the
+build dependencies for your Python version, e.g. for the default
+Python 3.12:
 
-- `pkg install py36-setuptools py36-sphinx`
-
-or:
-
-- `pkg install py37-setuptools`
+- `pkg install py312-setuptools py312-sphinx`
 
 ## Differences from setfacl
 
@@ -86,8 +84,8 @@ explicitly:
   with `os.walk()`.
 - On file systems without ACL support, `getfacl` shows an ACL
   synthesised from the file mode, while `ACL(file=...)` raises
-  `OSError` (`ENOTSUP`); use `ACL(mode=os.stat(path).st_mode)` if you
-  want the same result.
+  `OSError` (`ENOTSUP`); on Linux, use
+  `ACL(mode=os.stat(path).st_mode)` if you want the same result.
 
 ## Example
 

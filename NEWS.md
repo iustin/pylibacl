@@ -23,7 +23,7 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
   libacl would overflow the C stack sorting them.
 - `Entry` and `Permset` objects whose entry was deleted with
   `ACL.delete_entry()`, or whose ACL was re-initialised via
-  `__init__()` or `__setstate__()`, now raise `IOError` (`EINVAL`)
+  `__init__()` or `__setstate__()`, now raise `OSError` (`EINVAL`)
   when used, instead of accessing freed memory. `ACL.append()` with
   such an entry no longer leaves an empty entry behind in the ACL, and
   re-initialising an ACL while iterating over it restarts the
@@ -40,13 +40,17 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
   large, now sets the permission; setting `Entry.tag_type` to a value
   out of range now fails instead of wrapping to another tag.
 - Reading a `Permset` (as a string or via its attributes) now raises
-  `IOError` when libacl reports an error, instead of reporting the
+  `OSError` when libacl reports an error, instead of reporting the
   permission as granted.
 - `ACL(fd=...)` with something that isn't a file descriptor now
   raises the original `TypeError` or `ValueError`.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
 - Fixed the type stub for `applyto` and `to_any_text`.
+- Errors are now raised and documented as `OSError` instead of its
+  old alias `IOError` (#32). Both names have referred to the same
+  class since Python 3.3, so existing `except IOError` code is
+  unaffected.
 - The type stubs are now actually installed, as a `posix1e-stubs`
   package; before, `posix1e.pyi` was only in the source distribution,
   so type checkers didn't see it for installed copies. The stubs also

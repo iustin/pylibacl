@@ -159,7 +159,7 @@ static void set_invalid_entry_error(void) {
                                    "ACL entry is no longer valid: it was"
                                    " deleted, or its ACL was re-initialised");
     if (args != NULL) {
-        PyErr_SetObject(PyExc_IOError, args);
+        PyErr_SetObject(PyExc_OSError, args);
         Py_DECREF(args);
     }
 }
@@ -184,7 +184,7 @@ static int delete_and_invalidate(ACL_Object *acl, acl_entry_t entry) {
 }
 
 /* The only ways to get at the libacl handles of Entry and Permset
-   objects. They raise IOError (EINVAL) if the entry no longer exists,
+   objects. They raise OSError (EINVAL) if the entry no longer exists,
    returning NULL and -1 respectively. */
 static acl_entry_t get_entry_handle(Entry_Object *e) {
     if (e->entry == NULL)
@@ -198,7 +198,7 @@ static int get_permset_handle(Permset_Object *p, acl_permset_t *out) {
     if (entry == NULL)
         return -1;
     if (acl_get_permset(entry, out) == -1) {
-        PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
         return -1;                          /* LCOV_EXCL_LINE */
     }
     return 0;
@@ -222,7 +222,7 @@ static PyObject* ACL_new(PyTypeObject* type, PyObject* args,
     acl->acl = acl_init(0);
     if (acl->acl == NULL) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         Py_DECREF(newacl);
         return NULL;
         /* LCOV_EXCL_STOP */
@@ -293,7 +293,7 @@ static int ACL_init(PyObject* obj, PyObject* args, PyObject *keywds) {
         // Set custom exception on this failure path which includes
         // the filename.
         if (new == NULL) {
-          PyErr_SetFromErrnoWithFilename(PyExc_IOError, path);
+          PyErr_SetFromErrnoWithFilename(PyExc_OSError, path);
           set_err = 1;
         }
         Py_DECREF(file);
@@ -315,7 +315,7 @@ static int ACL_init(PyObject* obj, PyObject* args, PyObject *keywds) {
         // Set custom exception on this failure path which includes
         // the filename.
         if (new == NULL) {
-          PyErr_SetFromErrnoWithFilename(PyExc_IOError, path);
+          PyErr_SetFromErrnoWithFilename(PyExc_OSError, path);
           set_err = 1;
         }
         Py_DECREF(filedef);
@@ -335,7 +335,7 @@ static int ACL_init(PyObject* obj, PyObject* args, PyObject *keywds) {
 
     if(new == NULL) {
         if (!set_err) {
-            PyErr_SetFromErrno(PyExc_IOError);
+            PyErr_SetFromErrno(PyExc_OSError);
         }
         return -1;
     }
@@ -383,14 +383,14 @@ static PyObject* ACL_str(PyObject *obj) {
     text = acl_to_text(self->acl, NULL);
     if(text == NULL) {
         /* LCOV_EXCL_START */
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
         /* LCOV_EXCL_STOP */
     }
     ret = PyUnicode_FromString(text);
     if(acl_free(text) != 0) {
         /* LCOV_EXCL_START */
         Py_XDECREF(ret);
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
         /* LCOV_EXCL_STOP */
     }
     return ret;
@@ -441,13 +441,13 @@ static PyObject* ACL_to_any_text(PyObject *obj, PyObject *args,
 
     text = acl_to_any_text(self->acl, arg_prefix, arg_separator, arg_options);
     if(text == NULL) {
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
     }
     ret = PyBytes_FromString(text);
     if(acl_free(text) != 0) {
         /* LCOV_EXCL_START */
         Py_XDECREF(ret);
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
         /* LCOV_EXCL_STOP */
     }
     return ret;
@@ -483,7 +483,7 @@ static PyObject* ACL_check(PyObject* obj, PyObject* args) {
     int eindex;
 
     if((result = acl_check(self->acl, &eindex)) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
     if(result == 0) {
         Py_RETURN_FALSE;
     }
@@ -508,7 +508,7 @@ static PyObject* ACL_richcompare(PyObject* o1, PyObject* o2, int op) {
     acl1 = (ACL_Object*)o1;
     acl2 = (ACL_Object*)o2;
     if((n=acl_cmp(acl1->acl, acl2->acl))==-1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
     switch(op) {
     case Py_EQ:
         ret = n == 0 ? Py_True : Py_False;
@@ -531,7 +531,7 @@ static char __equiv_mode_doc__[] =
     "if the ACL is a basic ACL and returns the corresponding mode.\n"
     "\n"
     ":rtype: integer\n"
-    ":raise IOError: An IOerror exception will be raised if the ACL is\n"
+    ":raise OSError: An OSError exception will be raised if the ACL is\n"
     "    an extended ACL.\n"
     ;
 
@@ -541,7 +541,7 @@ static PyObject* ACL_equiv_mode(PyObject* obj, PyObject* args) {
     mode_t mode;
 
     if(acl_equiv_mode(self->acl, &mode) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
     return PyLong_FromLong(mode);
 }
 #endif
@@ -579,7 +579,7 @@ static PyObject* ACL_applyto(PyObject* obj, PyObject* args) {
                             " applied to a file descriptor");
             nret = -1;
         } else if((nret = acl_set_fd(fd, self->acl)) == -1) {
-          PyErr_SetFromErrno(PyExc_IOError);
+          PyErr_SetFromErrno(PyExc_OSError);
         }
     } else {
       // PyObject_AsFileDescriptor sets an error when failing, so clear
@@ -590,7 +590,7 @@ static PyObject* ACL_applyto(PyObject* obj, PyObject* args) {
       if(PyUnicode_FSConverter(target, &tmp)) {
         char *filename = PyBytes_AS_STRING(tmp);
         if ((nret = acl_set_file(filename, type, self->acl)) == -1) {
-            PyErr_SetFromErrnoWithFilename(PyExc_IOError, filename);
+            PyErr_SetFromErrnoWithFilename(PyExc_OSError, filename);
         }
         Py_DECREF(tmp);
       } else {
@@ -702,19 +702,19 @@ static acl_t checked_copy_int(const void *buf, Py_ssize_t bufsize) {
     acl_t ret;
 
     if((max_size = max_external_size()) == -1) {
-        PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
         return NULL;                        /* LCOV_EXCL_LINE */
     }
 
     if(bufsize < (Py_ssize_t)sizeof(declared)) {
         errno = EINVAL;
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return NULL;
     }
     memcpy(&declared, buf, sizeof(declared));
     if(declared != (size_t)bufsize || bufsize > max_size) {
         errno = EINVAL;
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return NULL;
     }
     /* acl_copy_int() reads the buffer as structs, so give it an
@@ -727,7 +727,7 @@ static acl_t checked_copy_int(const void *buf, Py_ssize_t bufsize) {
         buf = copy;
     }
     if((ret = acl_copy_int(buf)) == NULL)
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
     PyMem_Free(copy);
     return ret;
 }
@@ -740,7 +740,7 @@ static PyObject* ACL_get_state(PyObject *obj, PyObject* args) {
 
     size = acl_size(self->acl);
     if(size == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     if((ret = PyBytes_FromStringAndSize(NULL, size)) == NULL)
         return NULL;
@@ -749,7 +749,7 @@ static PyObject* ACL_get_state(PyObject *obj, PyObject* args) {
     if((nsize = acl_copy_ext(buf, self->acl, size)) == -1) {
         /* LCOV_EXCL_START */
         Py_DECREF(ret);
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
         /* LCOV_EXCL_STOP */
     }
 
@@ -813,7 +813,7 @@ static PyObject* ACL_iternext(PyObject *obj) {
     nerr = acl_get_entry(self->acl, self->entry_id, &the_entry_t);
     self->entry_id = ACL_NEXT_ENTRY;
     if(nerr == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
     else if(nerr == 0) {
         /* Docs says this is not needed */
         /*PyErr_SetObject(PyExc_StopIteration, Py_None);*/
@@ -861,7 +861,7 @@ static PyObject* ACL_delete_entry(PyObject *obj, PyObject *args) {
     if((handle = get_entry_handle(e)) == NULL)
         return NULL;
     if(delete_and_invalidate(self, handle) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
 
     Py_RETURN_NONE;
 }
@@ -889,7 +889,7 @@ static PyObject* ACL_calc_mask(PyObject *obj, PyObject *args) {
     acl_t old = self->acl;
 
     if(acl_calc_mask(&self->acl) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
     /* The API allows the library to replace the ACL; if it did, the
        old entries are gone. Linux's libacl never does this. */
     if(self->acl != old)
@@ -950,7 +950,7 @@ static PyObject* ACL_append(PyObject *obj, PyObject *args) {
         nret = acl_copy_entry(newentry->entry, src);
         if(nret == -1) {
             /* LCOV_EXCL_START */
-            PyErr_SetFromErrno(PyExc_IOError);
+            PyErr_SetFromErrno(PyExc_OSError);
             delete_and_invalidate((ACL_Object*)obj, newentry->entry);
             Py_DECREF(newentry);
             return NULL;
@@ -990,14 +990,14 @@ static int get_tag_qualifier(acl_entry_t entry, tag_qual *tq) {
 
     if(acl_get_tag_type(entry, &tq->tag) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
         /* LCOV_EXCL_STOP */
     }
     if (tq->tag == ACL_USER || tq->tag == ACL_GROUP) {
         if((p = acl_get_qualifier(entry)) == NULL) {
             /* LCOV_EXCL_START */
-            PyErr_SetFromErrno(PyExc_IOError);
+            PyErr_SetFromErrno(PyExc_OSError);
             return -1;
             /* LCOV_EXCL_STOP */
         }
@@ -1039,7 +1039,7 @@ static PyObject* Entry_new(PyTypeObject* type, PyObject* args,
     acl_t old = parent->acl;
     if(acl_create_entry(&parent->acl, &entry->entry) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         Py_DECREF(newentry);
         return NULL;
         /* LCOV_EXCL_STOP */
@@ -1164,11 +1164,11 @@ static int Entry_set_tag_type(PyObject* obj, PyObject* value, void* arg) {
     /* Don't let a value outside acl_tag_t wrap around to a valid tag */
     if((long)(acl_tag_t)tag != tag) {
         errno = EINVAL;
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
     }
     if(acl_set_tag_type(handle, (acl_tag_t)tag) == -1) {
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
     }
 
@@ -1185,7 +1185,7 @@ static PyObject* Entry_get_tag_type(PyObject *obj, void* arg) {
         return NULL;
     if(acl_get_tag_type(handle, &value) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return NULL;
         /* LCOV_EXCL_STOP */
     }
@@ -1227,7 +1227,7 @@ static int Entry_set_qualifier(PyObject* obj, PyObject* value, void* arg) {
        point to one of them. */
     if(acl_get_tag_type(handle, &tag) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
         /* LCOV_EXCL_STOP */
     }
@@ -1259,7 +1259,7 @@ static int Entry_set_qualifier(PyObject* obj, PyObject* value, void* arg) {
     }
     if(acl_set_qualifier(handle, p) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
         /* LCOV_EXCL_STOP */
     }
@@ -1335,7 +1335,7 @@ static int Entry_set_permset(PyObject* obj, PyObject* value, void* arg) {
         return -1;
     if(acl_set_permset(handle, permset) == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
         /* LCOV_EXCL_STOP */
     }
@@ -1365,7 +1365,7 @@ static PyObject* Entry_copy(PyObject *obj, PyObject *args) {
        (src = get_entry_handle(other)) == NULL)
         return NULL;
     if(acl_copy_entry(dst, src) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     Py_RETURN_NONE;
 }
@@ -1444,7 +1444,7 @@ static PyObject* Permset_str(PyObject *obj) {
     for(i = 0; i < 3; i++) {
         /* get_perm() returns -1 on error, which is truthy */
         if((ret = get_perm(permset, perms[i])) == -1)
-            return PyErr_SetFromErrno(PyExc_IOError);
+            return PyErr_SetFromErrno(PyExc_OSError);
         pstr[i] = ret ? letters[i] : '-';
     }
     return PyUnicode_FromStringAndSize(pstr, 3);
@@ -1462,7 +1462,7 @@ static PyObject* Permset_clear(PyObject* obj, PyObject* args) {
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
     if(acl_clear_perms(permset) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     Py_RETURN_NONE;
 }
@@ -1475,7 +1475,7 @@ static PyObject* Permset_get_right(PyObject *obj, void* arg) {
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
     if((ret = get_perm(permset, *(acl_perm_t*)arg)) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);
+        return PyErr_SetFromErrno(PyExc_OSError);
     if(ret) {
         Py_RETURN_TRUE;
     } else {
@@ -1506,7 +1506,7 @@ static int Permset_set_right(PyObject* obj, PyObject* value, void* arg) {
         nerr = acl_delete_perm(permset, *(acl_perm_t*)arg);
     if(nerr == -1) {
         /* LCOV_EXCL_START */
-        PyErr_SetFromErrno(PyExc_IOError);
+        PyErr_SetFromErrno(PyExc_OSError);
         return -1;
         /* LCOV_EXCL_STOP */
     }
@@ -1524,7 +1524,7 @@ static char __Permset_add_doc__[] =
     "\n"
     ":param perm: a permission (:py:data:`ACL_WRITE`, :py:data:`ACL_READ`,\n"
     "   :py:data:`ACL_EXECUTE`, ...)\n"
-    ":raises IOError: in case the argument is not a valid descriptor\n"
+    ":raises OSError: in case the argument is not a valid descriptor\n"
     ;
 
 static PyObject* Permset_add(PyObject* obj, PyObject* args) {
@@ -1538,7 +1538,7 @@ static PyObject* Permset_add(PyObject* obj, PyObject* args) {
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
     if(acl_add_perm(permset, (acl_perm_t) right) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     Py_RETURN_NONE;
 }
@@ -1554,7 +1554,7 @@ static char __Permset_delete_doc__[] =
     "\n"
     ":param perm: a permission (:py:data:`ACL_WRITE`, :py:data:`ACL_READ`,\n"
     "   :py:data:`ACL_EXECUTE`, ...)\n"
-    ":raises IOError: in case the argument is not a valid descriptor\n"
+    ":raises OSError: in case the argument is not a valid descriptor\n"
     ;
 
 static PyObject* Permset_delete(PyObject* obj, PyObject* args) {
@@ -1568,7 +1568,7 @@ static PyObject* Permset_delete(PyObject* obj, PyObject* args) {
     if(get_permset_handle(self, &permset) == -1)
         return NULL;
     if(acl_delete_perm(permset, (acl_perm_t) right) == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     Py_RETURN_NONE;
 }
@@ -1583,7 +1583,7 @@ static char __Permset_test_doc__[] =
     ":param perm: a permission (:py:data:`ACL_WRITE`, :py:data:`ACL_READ`,\n"
     "   :py:data:`ACL_EXECUTE`, ...)\n"
     ":rtype: Boolean\n"
-    ":raises IOError: in case the argument is not a valid descriptor\n"
+    ":raises OSError: in case the argument is not a valid descriptor\n"
     ;
 
 static PyObject* Permset_test(PyObject* obj, PyObject* args) {
@@ -1599,7 +1599,7 @@ static PyObject* Permset_test(PyObject* obj, PyObject* args) {
         return NULL;
     ret = get_perm(permset, (acl_perm_t) right);
     if(ret == -1)
-        return PyErr_SetFromErrno(PyExc_IOError);  /* LCOV_EXCL_LINE */
+        return PyErr_SetFromErrno(PyExc_OSError);  /* LCOV_EXCL_LINE */
 
     if(ret) {
         Py_RETURN_TRUE;
@@ -1886,7 +1886,7 @@ static PyObject* aclmodule_delete_default(PyObject* obj, PyObject* args) {
     filename = PyBytes_AS_STRING(path);
 
     if(acl_delete_def_file(filename) == -1) {
-        PyErr_SetFromErrnoWithFilename(PyExc_IOError, filename);
+        PyErr_SetFromErrnoWithFilename(PyExc_OSError, filename);
     } else {
         ret = Py_None;
         Py_INCREF(ret);
@@ -1915,7 +1915,7 @@ static PyObject* aclmodule_has_extended(PyObject* obj, PyObject* args) {
 
     if((fd = PyObject_AsFileDescriptor(item)) != -1) {
         if((nret = acl_extended_fd(fd)) == -1) {
-            PyErr_SetFromErrno(PyExc_IOError);
+            PyErr_SetFromErrno(PyExc_OSError);
         }
     } else {
       // PyObject_AsFileDescriptor sets an error when failing, so clear
@@ -1926,7 +1926,7 @@ static PyObject* aclmodule_has_extended(PyObject* obj, PyObject* args) {
       if(PyUnicode_FSConverter(item, &tmp)) {
         char *filename = PyBytes_AS_STRING(tmp);
         if ((nret = acl_extended_file(filename)) == -1) {
-            PyErr_SetFromErrnoWithFilename(PyExc_IOError, filename);
+            PyErr_SetFromErrnoWithFilename(PyExc_OSError, filename);
         }
         Py_DECREF(tmp);
       } else {

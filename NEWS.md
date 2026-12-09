@@ -47,6 +47,12 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
 - Fixed the type stub for `applyto` and `to_any_text`.
+- Packaging: added a `pyproject.toml` (build-system only; the
+  metadata stays in `setup.py`), so builds no longer fall back to the
+  deprecated `setup.py install`. The license is now declared as the
+  SPDX expression `LGPL-2.1-or-later`, which needs setuptools 77 or
+  newer to build. The unused `setup.cfg` (`bdist_rpm` settings) is
+  gone.
 - CI runs with a read-only token, and also tests with a debug build
   of Python and with AddressSanitizer and UndefinedBehaviorSanitizer.
 

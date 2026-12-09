@@ -26,8 +26,8 @@ macOS instead of a compiler error.
   check that the serialised data is as long as its header claims;
   before, short data made libacl read past its end, which could
   silently build an ACL from unrelated memory or crash. Data for more
-  than 8191 entries, the most a Linux ACL can hold, is also refused, as
-  libacl would overflow the C stack sorting them.
+  than 8191 entries, the most a Linux ACL can hold, is also refused,
+  as libacl would overflow the C stack sorting them.
 - `Entry` and `Permset` objects whose entry was deleted with
   `ACL.delete_entry()`, or whose ACL was re-initialised via
   `__init__()` or `__setstate__()`, now raise `OSError` (`EINVAL`)
@@ -77,8 +77,8 @@ macOS instead of a compiler error.
 - Added a `pyproject.toml` (build-system only; the metadata stays in
   `setup.py`), so builds no longer fall back to the deprecated
   `setup.py install`. The license is now declared as the SPDX
-  expression `LGPL-2.1-or-later`, which needs setuptools 77 or newer to
-  build. The unused `setup.cfg` (`bdist_rpm` settings) is gone.
+  expression `LGPL-2.1-or-later`, which needs setuptools 77 or newer
+  to build. The unused `setup.cfg` (`bdist_rpm` settings) is gone.
 - CI runs with a read-only token, and also tests with a debug build
   of Python, with AddressSanitizer and UndefinedBehaviorSanitizer, and
   checks the type stubs against the built module (`make typing-test`).
@@ -94,9 +94,9 @@ These are in libacl, not pylibacl, but affect its users:
   from its internal structures.
 - libacl versions before 2.4.0 follow symbolic links in the path-based
   functions that `ACL(file=...)`, `ACL(filedef=...)`, `applyto()` with
-  a path and `delete_default()` use (CVE-2026-54369). Use libacl 2.4.0 or newer, or pass file
-  descriptors where possible, when working on paths that untrusted
-  users can modify.
+  a path and `delete_default()` use (CVE-2026-54369). Use libacl 2.4.0
+  or newer, or pass file descriptors where possible, when working on
+  paths that untrusted users can modify.
 
 ## Version 0.7.3
 

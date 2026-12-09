@@ -15,6 +15,11 @@ metadata. Users of older Python versions can stay on 0.7.x.
 
 Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
 
+macOS is no longer listed as a build target: it hasn't compiled there
+since at least 2021 (#17), and its NFSv4-style ACLs don't fit this
+module's POSIX.1e API. `setup.py` now stops with a clear error on
+macOS instead of a compiler error.
+
 - `ACL(data=...)` and `ACL.__setstate__()` (and thus unpickling) now
   check that the serialised data is as long as its header claims;
   before, short data made libacl read past its end, which could

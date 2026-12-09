@@ -158,3 +158,57 @@ jobs:
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
           # Let ASan see Python's own allocations too.
           PYTHONMALLOC: malloc
+
+  typing:
+    name: Type stubs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install package and mypy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -yy libacl1-dev
+          pip install . mypy "setuptools>=77"
+
+      - name: Verify stub syntax for Python 3.9
+        run: python -c 'import ast; ast.parse(open("posix1e-stubs/__init__.pyi").read(), feature_version=(3, 9))'
+
+      - name: Verify stubs against compiled module (stubtest)
+        working-directory: /tmp
+        run: python -m mypy.stubtest posix1e
+
+      - name: Type-check usage with mypy (from installed site-packages)
+        working-directory: /tmp
+        run: |
+          cp "$GITHUB_WORKSPACE/tests/typing_check.py" /tmp/typing_check.py
+          python -m mypy --no-incremental --strict --warn-unused-ignores --python-version 3.10 /tmp/typing_check.py
+          python -m mypy --no-incremental --strict --warn-unused-ignores /tmp/typing_check.py
+
+      - name: Verify Makefile typing-test target
+        run: make typing-test PYTHON=python
+
+  tests:
+    name: Tests
+    needs: [build, debug-sanitizers, typing]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build, debug-sanitizers, and typing jobs
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEBUG_RESULT: ${{ needs.debug-sanitizers.result }}
+          TYPING_RESULT: ${{ needs.typing.result }}
+        run: |
+          if [ "$BUILD_RESULT" != "success" ] || \
+             [ "$DEBUG_RESULT" != "success" ] || \
+             [ "$TYPING_RESULT" != "success" ]; then
+            echo "Required CI jobs did not succeed (build: $BUILD_RESULT, debug-sanitizers: $DEBUG_RESULT, typing: $TYPING_RESULT)"
+            exit 1
+          fi

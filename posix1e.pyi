@@ -1,1 +1,0 @@
-posix1e-stubs/__init__.pyi

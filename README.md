@@ -6,9 +6,8 @@ combinations. Note this module provides a Python interface to the
 `libacl` library, and thus it does not have the features of the
 `setfacl` binary.
 
-Downloads: go to <https://pylibacl.k1024.org/downloads>. Latest
-version is 0.7.3. The source repository is at
-<https://github.com/iustin/pylibacl>.
+Downloads: go to <https://pylibacl.k1024.org/downloads>. The source
+repository is at <https://github.com/iustin/pylibacl>.
 
 For any issues, please file bugs at
 <https://github.com/iustin/pylibacl/issues>.

@@ -46,7 +46,7 @@ jobs:
           # point this entry needs to go.
           - os: ubuntu-24.04
             python-version: "3.9"
-      fail-fast: true
+      fail-fast: false
 
     steps:
       - name: Checkout

@@ -67,8 +67,8 @@ module-doctests: $(MODNAME)
 typing-test: $(MODNAME)
 	$(PYTHON) -c 'import ast; ast.parse(open("posix1e-stubs/__init__.pyi").read(), feature_version=(3, 9))'
 	PYTHONPATH=. $(STUBTEST) posix1e
-	$(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores --python-version 3.10 tests/typing_check.py
-	$(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores tests/typing_check.py
+	PYTHONPATH=. $(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores --python-version 3.10 tests/typing_check.py
+	PYTHONPATH=. $(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores tests/typing_check.py
 
 ci:
 	while inotifywait -e CLOSE_WRITE tests/test_*.py; do \
@@ -88,6 +88,6 @@ clean:
 	rm -rf build pylibacl.egg-info
 
 types:
-	MYPYPATH=. $(MYPY) --check-untyped-defs --warn-incomplete-stub tests/test_acls.py
+	PYTHONPATH=. $(MYPY) --check-untyped-defs --warn-incomplete-stub tests/test_acls.py
 
 .PHONY: doc test fast-test module-doctests typing-test clean dist distcheck coverage ci types

@@ -60,6 +60,35 @@ or:
 
 - `pkg install py37-setuptools`
 
+## Differences from setfacl
+
+pylibacl wraps the libacl C library, not the `setfacl`/`getfacl`
+tools, so some things those tools do for you have to be done
+explicitly:
+
+- An ACL object is a complete ACL, which `applyto()` sets as a whole;
+  there is no equivalent of `setfacl -m` merging entries into the
+  file's existing ACL. To change a file's ACL, read it with
+  `ACL(file=...)`, modify it, and apply it.
+- An ACL with named user or group entries needs a mask entry, or
+  setting it fails with `EINVAL`. `setfacl` recalculates the mask
+  automatically; here, include an `m::` entry or call `calc_mask()`
+  before `applyto()`.
+- There is no `d:` prefix for default ACLs: build the ACL normally,
+  then use `applyto(path, ACL_TYPE_DEFAULT)`, or `delete_default()`
+  to remove one.
+- Capital `X` ("execute only for directories and already executable
+  files") is a `setfacl` command-line shorthand, not a permission an
+  ACL can hold; decide per file whether to grant `x`. (In
+  `getfacl --tabular` output, capital letters mean permissions that
+  the mask makes ineffective.)
+- There is no recursion (`setfacl -R`); walk the tree yourself, e.g.
+  with `os.walk()`.
+- On file systems without ACL support, `getfacl` shows an ACL
+  synthesised from the file mode, while `ACL(file=...)` raises
+  `OSError` (`ENOTSUP`); use `ACL(mode=os.stat(path).st_mode)` if you
+  want the same result.
+
 ## Example
 
 ```python

@@ -47,6 +47,8 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
 - Fixed the type stub for `applyto` and `to_any_text`.
+- The README now has a section on how pylibacl differs from
+  `setfacl` (mask, default ACLs, `X`, recursion) (#27).
 - Errors are now raised and documented as `OSError` instead of its
   old alias `IOError` (#32). Both names have referred to the same
   class since Python 3.3, so existing `except IOError` code is

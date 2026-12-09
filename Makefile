@@ -60,7 +60,7 @@ fast-test:
 	python3 -m doctest README.md
 
 module-doctests: $(MODNAME)
-	$(PYTHON) -c 'import doctest; import posix1e; doctest.testmod(m=posix1e)'
+	$(PYTHON) -c 'import doctest, sys, posix1e; sys.exit(doctest.testmod(m=posix1e).failed)'
 
 ci:
 	while inotifywait -e CLOSE_WRITE tests/test_*.py; do \

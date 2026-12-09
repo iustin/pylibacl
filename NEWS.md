@@ -47,6 +47,7 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
 - Fixed the type stub for `applyto` and `to_any_text`.
+- `make module-doctests` now fails when a doctest fails (#33).
 - The README now has a section on how pylibacl differs from
   `setfacl` (mask, default ACLs, `X`, recursion) (#27).
 - Errors are now raised and documented as `OSError` instead of its

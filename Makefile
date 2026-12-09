@@ -10,7 +10,8 @@ FULLVER       = pylibacl-$(VERSION)
 DISTFILE      = $(FULLVER).tar.gz
 
 MODNAME = posix1e.so
-DOCFILES = doc/index.rst doc/module.rst doc/news.md doc/readme.md doc/conf.py
+DOCFILES = doc/index.rst doc/module.rst doc/implementation.rst doc/news.md \
+	doc/readme.md doc/contributing.md doc/security.md doc/conf.py
 
 all: doc test
 
@@ -31,7 +32,7 @@ distcheck: dist
 	TDIR=$$(mktemp -d) && \
 	trap "rm -rf $$TDIR" EXIT; \
 	tar xzf dist/$(DISTFILE) -C $$TDIR && \
-	(cd $$TDIR/$(FULLVER) && make doc && make fast-test module-doctest && make test && make dist) && \
+	(cd $$TDIR/$(FULLVER) && make doc && make fast-test module-doctests && make test && make dist) && \
 	echo "All good, you can upload $(DISTFILE)!"
 
 test:

@@ -22,7 +22,11 @@ elif u_sysname == "FreeBSD":
     if int(u_release.split(".", 1)[0]) >= 7:
         macros.append(("HAVE_LEVEL2", None))
 elif u_sysname == "Darwin":
-    libs.append("pthread")
+    # macOS has its own ACL model (NFSv4-style extended ACLs, a single
+    # ACL_TYPE_EXTENDED type, no ACL_READ/ACL_WRITE), which this module
+    # doesn't implement; fail clearly instead of with a compiler error.
+    raise ValueError("macOS is not supported: it implements NFSv4-style"
+                     " extended ACLs, not POSIX.1e ACLs")
 else:
     raise ValueError("I don't know your system '%s'."
                      " Please contact the author" % u_sysname)

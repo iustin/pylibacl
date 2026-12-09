@@ -27,7 +27,8 @@ pylibacl has been written and tested on Linux, kernel v2.4 or newer,
 with XFS filesystems; ext2/ext3 should also work. Since release 0.4.0,
 FreeBSD 7 also has quite good support. If any other platform
 implements the POSIX.1e draft, pylibacl can be used. I heard that
-Solaris does, but I can't test it.
+Solaris does, but I can't test it. macOS is not supported: its ACLs
+are NFSv4-style extended ACLs, a different model from POSIX.1e.
 
 - Python 3.9 or newer. Python 2.4+ was supported in the 0.5.x branch,
   Python 3.4+ in the 0.6 branch, and Python 3.7+ in the 0.7 branch.

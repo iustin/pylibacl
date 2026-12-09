@@ -71,6 +71,9 @@ macOS instead of a compiler error.
   can't be subclassed.
 - The README now has a section on how pylibacl differs from
   `setfacl` (mask, default ACLs, `X`, recursion) (#27).
+- Documentation: documented the previously omitted `ACL_TYPE_*`,
+  `ACL_*_ERROR`, and `TEXT_*` constants, and corrected inaccurate API
+  docs (including `ACL.equiv_mode()` and `ACL.valid()`).
 
 ### Packaging and development
 
@@ -78,7 +81,9 @@ macOS instead of a compiler error.
   `setup.py`), so builds no longer fall back to the deprecated
   `setup.py install`. The license is now declared as the SPDX
   expression `LGPL-2.1-or-later`, which needs setuptools 77 or newer
-  to build. The unused `setup.cfg` (`bdist_rpm` settings) is gone.
+  to build, and `make dist` now uses `python3 -m build --sdist
+  --no-isolation`. The unused `setup.cfg` (`bdist_rpm` settings) is
+  gone.
 - CI runs with a read-only token, and also tests with a debug build
   of Python, with AddressSanitizer and UndefinedBehaviorSanitizer, and
   checks the type stubs against the built module (`make typing-test`).

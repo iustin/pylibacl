@@ -27,14 +27,14 @@ $(DOCHTML)/index.html: $(MODNAME) $(DOCFILES) acl.c
 doc: $(DOCHTML)/index.html
 
 dist:
-	fakeroot $(PYTHON) ./setup.py sdist
+	fakeroot $(PYTHON) -m build --sdist --no-isolation
 
 distcheck: dist
 	set -e; \
 	TDIR=$$(mktemp -d) && \
 	trap "rm -rf $$TDIR" EXIT; \
 	tar xzf dist/$(DISTFILE) -C $$TDIR && \
-	(cd $$TDIR/$(FULLVER) && make doc && make fast-test module-doctests && make test && make dist) && \
+	(cd $$TDIR/$(FULLVER) && $(MAKE) doc && $(MAKE) fast-test module-doctests typing-test && $(MAKE) test && $(MAKE) dist) && \
 	echo "All good, you can upload $(DISTFILE)!"
 
 test:
@@ -57,9 +57,9 @@ test:
 	done
 
 fast-test:
-	python3 setup.py build_ext -i
-	python3 -m pytest tests
-	python3 -m doctest README.md
+	$(PYTHON) setup.py build_ext -i
+	$(PYTHON) -m pytest tests
+	$(PYTHON) -m doctest README.md
 
 module-doctests: $(MODNAME)
 	$(PYTHON) -c 'import doctest, sys, posix1e; sys.exit(doctest.testmod(m=posix1e).failed)'
@@ -85,9 +85,9 @@ clean:
 	rm -rf $(DOCHTML) $(DOCTREES)
 	rm -f $(MODNAME)
 	rm -f *.so
-	rm -rf build
+	rm -rf build pylibacl.egg-info
 
 types:
-	MYPYPATH=. mypy --check-untyped-defs --warn-incomplete-stub tests/test_acls.py
+	MYPYPATH=. $(MYPY) --check-untyped-defs --warn-incomplete-stub tests/test_acls.py
 
 .PHONY: doc test fast-test module-doctests typing-test clean dist distcheck coverage ci types

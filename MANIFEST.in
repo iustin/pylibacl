@@ -5,7 +5,7 @@ include README.md
 include CONTRIBUTING.md
 include SECURITY.md
 include acl.c
-include setup.cfg
+include pyproject.toml
 include doc/conf.py
 include doc/*.rst
 include doc/*.md

@@ -45,12 +45,11 @@ setup(name="pylibacl",
                              libraries=libs,
                              define_macros=macros,
                              )],
+      # The module itself is a single C extension, so its type stubs
+      # are shipped as a separate stub-only package (PEP 561).
+      packages=["posix1e-stubs"],
+      package_data={"posix1e-stubs": ["__init__.pyi"]},
       python_requires = ">=3.9",
-      # Note: doesn't work since it's not a package. Sigh.
-      package_data = {
-          '': ['py.typed', 'posix1e.pyi'],
-      },
-      zip_safe=False,
       project_urls={
         "Bug Tracker": "https://github.com/iustin/pylibacl/issues",
       },
@@ -71,5 +70,6 @@ setup(name="pylibacl",
         "Operating System :: POSIX :: Linux",
         "Topic :: Software Development :: Libraries :: Python Modules",
         "Topic :: System :: Filesystems",
+        "Typing :: Typed",
       ]
       )

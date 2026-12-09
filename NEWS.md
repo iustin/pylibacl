@@ -47,6 +47,11 @@ Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
 - Fixed the type stub for `applyto` and `to_any_text`.
+- The type stubs are now actually installed, as a `posix1e-stubs`
+  package; before, `posix1e.pyi` was only in the source distribution,
+  so type checkers didn't see it for installed copies. The stubs also
+  no longer declare `Permset.add` a class method, and mark the classes
+  as final, since they can't be subclassed.
 - Packaging: added a `pyproject.toml` (build-system only; the
   metadata stays in `setup.py`), so builds no longer fall back to the
   deprecated `setup.py install`. The license is now declared as the

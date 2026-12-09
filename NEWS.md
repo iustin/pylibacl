@@ -20,6 +20,8 @@ since at least 2021 (#17), and its NFSv4-style ACLs don't fit this
 module's POSIX.1e API. `setup.py` now stops with a clear error on
 macOS instead of a compiler error.
 
+### Security and robustness fixes
+
 - `ACL(data=...)` and `ACL.__setstate__()` (and thus unpickling) now
   check that the serialised data is as long as its header claims;
   before, short data made libacl read past its end, which could
@@ -51,27 +53,50 @@ macOS instead of a compiler error.
   raises the original `TypeError` or `ValueError`.
 - Comparing an `ACL`, or assigning a `Permset`, with an object that
   fakes its class no longer reads that object's memory as an ACL.
-- Fixed the type stub for `applyto` and `to_any_text`.
-- `make module-doctests` now fails when a doctest fails (#33).
-- The README now has a section on how pylibacl differs from
-  `setfacl` (mask, default ACLs, `X`, recursion) (#27).
+
+### Other changes
+
 - Errors are now raised and documented as `OSError` instead of its
   old alias `IOError` (#32). Both names have referred to the same
   class since Python 3.3, so existing `except IOError` code is
   unaffected.
-- The type stubs are now actually installed, as a `posix1e-stubs`
+- Type stubs: they are now actually installed, as a `posix1e-stubs`
   package; before, `posix1e.pyi` was only in the source distribution,
-  so type checkers didn't see it for installed copies. The stubs also
-  no longer declare `Permset.add` a class method, and mark the classes
-  as final, since they can't be subclassed.
-- Packaging: added a `pyproject.toml` (build-system only; the
-  metadata stays in `setup.py`), so builds no longer fall back to the
-  deprecated `setup.py install`. The license is now declared as the
-  SPDX expression `LGPL-2.1-or-later`, which needs setuptools 77 or
-  newer to build. The unused `setup.cfg` (`bdist_rpm` settings) is
-  gone.
+  so type checkers didn't see it for installed copies. They are also
+  more accurate: positional-only arguments are marked as such,
+  `Entry.parent` is read-only, `applyto()` and `has_extended()` accept
+  paths, file descriptors and file-like objects (and nothing else),
+  `to_any_text()` takes and returns `bytes`, `Permset.add` is no
+  longer a class method, and the classes are marked final, since they
+  can't be subclassed.
+- The README now has a section on how pylibacl differs from
+  `setfacl` (mask, default ACLs, `X`, recursion) (#27).
+
+### Packaging and development
+
+- Added a `pyproject.toml` (build-system only; the metadata stays in
+  `setup.py`), so builds no longer fall back to the deprecated
+  `setup.py install`. The license is now declared as the SPDX
+  expression `LGPL-2.1-or-later`, which needs setuptools 77 or newer to
+  build. The unused `setup.cfg` (`bdist_rpm` settings) is gone.
 - CI runs with a read-only token, and also tests with a debug build
-  of Python and with AddressSanitizer and UndefinedBehaviorSanitizer.
+  of Python, with AddressSanitizer and UndefinedBehaviorSanitizer, and
+  checks the type stubs against the built module (`make typing-test`).
+- `make module-doctests` now fails when a doctest fails (#33), and
+  `make distcheck` works again.
+
+### Known issues
+
+These are in libacl, not pylibacl, but affect its users:
+
+- `ACL.__getstate__()` (and thus pickling) output includes
+  uninitialised padding bytes, which libacl's `acl_copy_ext()` copies
+  from its internal structures.
+- libacl versions before 2.4.0 follow symbolic links in the path-based
+  functions that `ACL(file=...)`, `ACL(filedef=...)`, `applyto()` with
+  a path and `delete_default()` use (CVE-2026-54369). Use libacl 2.4.0 or newer, or pass file
+  descriptors where possible, when working on paths that untrusted
+  users can modify.
 
 ## Version 0.7.3
 

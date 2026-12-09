@@ -36,7 +36,7 @@ distcheck: dist
 
 test:
 	@set -e; \
-	for ver in 3.7 3.8 3.9 3.10 3.11 3.12; do \
+	for ver in 3.9 3.10 3.11 3.12 3.13 3.14 3.15; do \
 	  for flavour in "" "-dbg"; do \
 	    if type python$$ver$$flavour >/dev/null; then \
 	      echo Testing with python$$ver$$flavour; \

@@ -223,8 +223,6 @@ def as_iostream(call):
     closer = lambda r: r.close()
     return as_wrapper(call, opener, closer)
 
-NOT_BEFORE_36 = pytest.mark.xfail(condition="sys.version_info < (3,6)",
-                                  strict=True)
 NOT_PYPY = pytest.mark.xfail(condition="platform.python_implementation() == 'PyPy'",
                                   strict=False)
 
@@ -245,15 +243,15 @@ FILE_P = [
     get_file_name,
     as_bytes(get_file_name),
     pytest.param(as_fspath(get_file_name),
-                 marks=[NOT_BEFORE_36, NOT_PYPY]),
+                 marks=[NOT_PYPY]),
     get_dir,
     as_bytes(get_dir),
     pytest.param(as_fspath(get_dir),
-                 marks=[NOT_BEFORE_36, NOT_PYPY]),
+                 marks=[NOT_PYPY]),
     get_valid_symlink,
     as_bytes(get_valid_symlink),
     pytest.param(as_fspath(get_valid_symlink),
-                 marks=[NOT_BEFORE_36, NOT_PYPY]),
+                 marks=[NOT_PYPY]),
 ]
 
 FILE_D = [
@@ -290,7 +288,7 @@ DIR_P = [
     get_dir,
     as_bytes(get_dir),
     pytest.param(as_fspath(get_dir),
-                 marks=[NOT_BEFORE_36, NOT_PYPY]),
+                 marks=[NOT_PYPY]),
 ]
 
 ALL_P = FILE_P + FD_P

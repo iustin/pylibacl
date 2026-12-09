@@ -8,6 +8,13 @@ Security and robustness fixes, found by a security review of the C
 code. Upgrading is recommended, especially if you unpickle ACLs or
 pass serialised ACL data from elsewhere to `ACL(data=...)`.
 
+Important: Python 3.9 is now the minimum supported version. Python 3.7
+and 3.8 reached their end of life in 2023 and 2024, and the newest
+setuptools for Python 3.8 can't write the current (PEP 639) license
+metadata. Users of older Python versions can stay on 0.7.x.
+
+Tested with CPython 3.9-3.15 and PyPy 3.10-3.11.
+
 - `ACL(data=...)` and `ACL.__setstate__()` (and thus unpickling) now
   check that the serialised data is as long as its header claims;
   before, short data made libacl read past its end, which could

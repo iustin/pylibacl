@@ -2,7 +2,7 @@
 
 ## Version 0.8.0
 
-*unreleased*
+*released Wed, 09 Dec 2026*
 
 Security and robustness fixes, found by a security review of the C
 code. Upgrading is recommended, especially if you unpickle ACLs or

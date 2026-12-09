@@ -224,7 +224,7 @@ def as_iostream(call):
     return as_wrapper(call, opener, closer)
 
 NOT_PYPY = pytest.mark.xfail(condition="platform.python_implementation() == 'PyPy'",
-                                  strict=False)
+                                  strict=True)
 
 require_acl_from_mode = pytest.mark.skipif("not HAS_ACL_FROM_MODE")
 require_acl_check = pytest.mark.skipif("not HAS_ACL_CHECK")
@@ -242,16 +242,13 @@ require_stable_entries = pytest.mark.skipif(
 FILE_P = [
     get_file_name,
     as_bytes(get_file_name),
-    pytest.param(as_fspath(get_file_name),
-                 marks=[NOT_PYPY]),
+    as_fspath(get_file_name),
     get_dir,
     as_bytes(get_dir),
-    pytest.param(as_fspath(get_dir),
-                 marks=[NOT_PYPY]),
+    as_fspath(get_dir),
     get_valid_symlink,
     as_bytes(get_valid_symlink),
-    pytest.param(as_fspath(get_valid_symlink),
-                 marks=[NOT_PYPY]),
+    as_fspath(get_valid_symlink),
 ]
 
 FILE_D = [
@@ -287,8 +284,7 @@ DIR_D = [
 DIR_P = [
     get_dir,
     as_bytes(get_dir),
-    pytest.param(as_fspath(get_dir),
-                 marks=[NOT_PYPY]),
+    as_fspath(get_dir),
 ]
 
 ALL_P = FILE_P + FD_P
@@ -735,7 +731,6 @@ class TestAclExtensions:
             assert exc.value.errno == errno.EINVAL
 
     @require_copy_ext
-    @NOT_PYPY
     def test_acl_copy_int_unaligned(self):
         import ctypes
         a = posix1e.ACL(text=BASIC_ACL_TEXT)
@@ -776,7 +771,7 @@ class TestWrite:
     @pytest.mark.parametrize("conv", [
         pytest.param(str, id="str"),
         pytest.param(os.fsencode, id="bytes"),
-        pytest.param(pathlib.Path, id="path", marks=[NOT_PYPY]),
+        pytest.param(pathlib.Path, id="path"),
     ])
     def test_delete_default_path_types(self, testdir, conv):
         with get_dir(testdir) as dname:
@@ -807,7 +802,6 @@ class TestWrite:
             # The leak was over 1000 bytes per call.
             assert grown < 100000
 
-    @NOT_PYPY
     def test_delete_default_wrong_arg(self):
         with pytest.raises(TypeError):
           posix1e.delete_default(object()) # type: ignore

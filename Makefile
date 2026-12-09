@@ -1,6 +1,8 @@
 PYTHON        = python3
 SPHINXOPTS    = -W
 SPHINXBUILD   = $(PYTHON) -m sphinx
+MYPY          = $(PYTHON) -m mypy
+STUBTEST      = $(PYTHON) -m mypy.stubtest
 DOCDIR        = doc
 DOCHTML       = $(DOCDIR)/html
 DOCTREES      = $(DOCDIR)/doctrees
@@ -62,6 +64,12 @@ fast-test:
 module-doctests: $(MODNAME)
 	$(PYTHON) -c 'import doctest, sys, posix1e; sys.exit(doctest.testmod(m=posix1e).failed)'
 
+typing-test: $(MODNAME)
+	$(PYTHON) -c 'import ast; ast.parse(open("posix1e-stubs/__init__.pyi").read(), feature_version=(3, 9))'
+	PYTHONPATH=. $(STUBTEST) posix1e
+	$(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores --python-version 3.10 tests/typing_check.py
+	$(MYPY) --cache-dir=/dev/null --strict --warn-unused-ignores tests/typing_check.py
+
 ci:
 	while inotifywait -e CLOSE_WRITE tests/test_*.py; do \
 	  python3 -m pytest tests; \
@@ -82,4 +90,4 @@ clean:
 types:
 	MYPYPATH=. mypy --check-untyped-defs --warn-incomplete-stub tests/test_acls.py
 
-.PHONY: doc test clean dist coverage ci types
+.PHONY: doc test fast-test module-doctests typing-test clean dist distcheck coverage ci types

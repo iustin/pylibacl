@@ -498,7 +498,7 @@ class TestAclExtensions:
         acl1 = posix1e.ACL(text=BASIC_ACL_TEXT)
         assert acl1.valid()
         with pytest.raises(TypeError):
-          acl1.applyto(object())
+          acl1.applyto(object()) # type: ignore
         with pytest.raises(TypeError):
           acl1.applyto(object(), object()) # type: ignore
 
@@ -674,7 +674,7 @@ class TestAclExtensions:
     def test_acl_copy_int_args(self):
         a = posix1e.ACL()
         with pytest.raises(TypeError):
-            a.__setstate__(None)
+            a.__setstate__(None) # type: ignore
 
     @require_copy_ext
     def test_acl_init_copy_int(self):

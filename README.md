@@ -17,7 +17,7 @@ support me on [ko-fi](https://ko-fi.com/iustin).
 
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/iustin/pylibacl/ci.yml?branch=main)](https://github.com/iustin/pylibacl/actions/workflows/ci.yml)
 [![Codecov](https://img.shields.io/codecov/c/github/iustin/pylibacl)](https://codecov.io/gh/iustin/pylibacl)
-[![Read the Docs](https://img.shields.io/readthedocs/pylibacl)](https://pylibacl.readthedocs.io/en/latest/?badge=latest)
+[![Read the Docs](https://img.shields.io/readthedocs/pylibacl)](https://pylibacl.readthedocs.io/)
 [![PyPI](https://img.shields.io/pypi/v/pylibacl)](https://pypi.org/project/pylibacl/)
 
 ## Requirements
